@@ -1,0 +1,91 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Jays 2027 Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fff;--fg:#14213d;--mu:#5c6577;--cd:#eef1f7;--ac:#134a8e;--ln:#d3d9e4;--ok:#0a7a3d;--no:#c0392b}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151f;--fg:#e8ecf4;--mu:#9aa5b8;--cd:#1a2230;--ac:#5aa0ff;--ln:#2c3648;--ok:#4cd68a;--no:#ff7b6b}}
+:root[data-theme="dark"]{--bg:#10151f;--fg:#e8ecf4;--mu:#9aa5b8;--cd:#1a2230;--ac:#5aa0ff;--ln:#2c3648;--ok:#4cd68a;--no:#ff7b6b}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:70px}
+#app{padding:12px;max-width:640px;margin:0 auto}
+h2{margin:6px 0 10px;font-size:22px}h3{margin:16px 0 6px;font-size:15px;color:var(--mu)}
+.card{background:var(--cd);border-radius:12px;padding:12px;margin:10px 0}
+.big{font-size:34px;font-weight:700}.mu{color:var(--mu)}
+input,select,button,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:8px;box-sizing:border-box}
+select,textarea{width:100%;margin:6px 0}
+button{cursor:pointer}button.p{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:600;margin-top:8px}
+label{display:block;font-size:12px;color:var(--mu)}label input{width:100%;font-size:16px}
+.g{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:flex;gap:8px;margin:6px 0}.row input{flex:1;font-size:16px}
+.ln,.gm{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--ln)}
+.gm{cursor:pointer}.w{color:var(--ok);font-weight:700}.x{color:var(--no);font-weight:700}
+a{color:var(--ac);cursor:pointer;text-decoration:none}.sc a{text-decoration:underline}.ms{min-height:20px;color:var(--ac);font-weight:600;margin:6px 0}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+th,td{padding:6px 7px;text-align:right;border-bottom:1px solid var(--ln)}th{color:var(--mu);font-weight:600}.l{text-align:left}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--cd);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;background:none;border-radius:0;padding:14px 2px;color:var(--mu)}nav .on{color:var(--ac);font-weight:700}
+</style></head><body><div id="app"></div>
+<nav><button data-t="games" onclick="T('games')">Games</button><button data-t="add" onclick="T('add')">Add</button><button data-t="team" onclick="T('team')">Team</button><button data-t="players" onclick="T('players')">Players</button><button data-t="roster" onclick="T('roster')">Roster</button></nav>
+<script>
+const SCH=`3/25@NYY,3/27@NYY,3/28@NYY,3/29@BAL,3/31@BAL,4/1@BAL,4/2SEA,4/3SEA,4/4SEA,4/5MIL,4/6MIL,4/7MIL,4/9@TB,4/10@TB,4/11@TB,4/13@HOU,4/14@HOU,4/15@HOU,4/16ATH,4/17ATH,4/18ATH,4/20CLE,4/21CLE,4/22CLE,4/23@STL,4/24@STL,4/25@STL,4/26@NYM,4/27@NYM,4/28@NYM,4/30TB,5/1TB,5/2TB,5/3@BOS,5/4@BOS,5/5@BOS,5/7@KC,5/8@KC,5/9@KC,5/10BOS,5/11BOS,5/12BOS,5/13BOS,5/14BAL,5/15BAL,5/16BAL,5/17BAL,5/18@TEX,5/19@TEX,5/20@TEX,5/21@CIN,5/22@CIN,5/23@CIN,5/25NYY,5/26NYY,5/27NYY,5/28MIN,5/29MIN,5/30MIN,5/31@PHI,6/1@PHI,6/2@PHI,6/4@PIT,6/5@PIT,6/6@PIT,6/8ARI,6/9ARI,6/10ARI,6/11PHI,6/12PHI,6/13PHI,6/14@MIA,6/15@MIA,6/16@MIA,6/18@DET,6/19@DET,6/20@DET,6/21SF,6/22SF,6/23SF,6/25SD,6/26SD,6/27SD,6/29LAA,6/30LAA,7/1LAA,7/2@COL,7/3@COL,7/4@COL,7/5@ATH,7/6@ATH,7/7@ATH,7/8@ATH,7/9@LAA,7/10@LAA,7/11@LAA,7/16DET,7/17DET,7/18DET,7/19CWS,7/20CWS,7/21CWS,7/22CWS,7/23TEX,7/24TEX,7/25TEX,7/26@MIN,7/27@MIN,7/28@MIN,7/30@NYY,7/31@NYY,8/1@NYY,8/2@NYY,8/3@BAL,8/4@BAL,8/5@BAL,8/6ATL,8/7ATL,8/8ATL,8/10WSH,8/11WSH,8/12WSH,8/13@CLE,8/14@CLE,8/15@CLE,8/16@BOS,8/17@BOS,8/18@BOS,8/20CHC,8/21CHC,8/22CHC,8/24KC,8/25KC,8/26KC,8/27BAL,8/28BAL,8/29BAL,8/30@TB,8/31@TB,9/1@TB,9/2@TB,9/3@CWS,9/4@CWS,9/5@CWS,9/6BOS,9/7BOS,9/8BOS,9/10HOU,9/11HOU,9/12HOU,9/13@LAD,9/14@LAD,9/15@LAD,9/17@SEA,9/18@SEA,9/19@SEA,9/21NYY,9/22NYY,9/23NYY,9/24TB,9/25TB,9/26TB`.split(',').map((s,i)=>{const m=s.match(/(\d+)\/(\d+)(@?)(\w+)/);return{g:i+1,m:+m[1],d:+m[2],a:!!m[3],o:m[4]}});
+const MN=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct'];
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let S=null;try{S=JSON.parse(localStorage.getItem('j27'))}catch(e){}
+S=S||{h:[],p:[],res:{},bat:[],pit:[],t:0};
+let tab=S.h.length?'add':'roster',sel=(SCH.find(s=>!S.res[s.g])||SCH[161]).g,MSG='',det=null,ref=null,tm=0;
+function save(){S.t=Date.now();try{localStorage.setItem('j27',JSON.stringify(S))}catch(e){}clearTimeout(tm);tm=setTimeout(()=>{if(ref)ref.set({j:JSON.stringify(S),t:S.t}).catch(()=>{})},800)}
+(async()=>{try{const db=await claude.use('db'),us=await claude.use('user');if(!db||!us)return;const id=await us.id();ref=db.collection('data/users/'+id).doc('s27');const sn=await ref.get();if(sn.exists){const d=sn.data();if(d&&d.t>S.t){S=JSON.parse(d.j);try{localStorage.setItem('j27',d.j)}catch(e){}render()}}else if(S.t)save()}catch(e){}})();
+const K=['ab','r','h','d','t','hr','rbi','bb','so','sb'];
+function B(L){const t={},s=new Set();K.forEach(k=>t[k]=0);L.forEach(x=>{s.add(x.g);K.forEach(k=>t[k]+=x[k]||0)});t.G=s.size;const tb=t.h+t.d+2*t.t+3*t.hr,pa=t.ab+t.bb;t.avg=t.ab?t.h/t.ab:null;t.obp=pa?(t.h+t.bb)/pa:null;t.slg=t.ab?tb/t.ab:null;t.ops=t.ab?t.obp+t.slg:null;return t}
+function P(L){const t={o:0,h:0,r:0,er:0,bb:0,so:0,gs:0,w:0,l:0,sv:0,hld:0},s=new Set();L.forEach(x=>{s.add(x.g);for(const k in t)t[k]+=x[k]||0});t.G=s.size;t.era=t.o?t.er*27/t.o:null;t.whip=t.o?(t.bb+t.h)*3/t.o:null;return t}
+const f3=x=>x==null?'–':x.toFixed(3).replace(/^0(?=\.)/,''),f2=x=>x==null?'–':x.toFixed(2),ip=o=>Math.floor(o/3)+'.'+o%3;
+const half=g=>{const x=SCH[g-1];return x.m*100+x.d<=711?1:2};
+const hc=['G','AB','H','HR','RBI','BB','SO','AVG','OPS'],pc=['G','GS','W-L','SV','IP','ERA','WHIP','K'];
+const hrow=L=>{const t=B(L);return[t.G,t.ab,t.h,t.hr,t.rbi,t.bb,t.so,f3(t.avg),f3(t.ops)]};
+const prow=L=>{const t=P(L);return[t.G,t.gs,t.w+'-'+t.l,t.sv,ip(t.o),f2(t.era),f2(t.whip),t.so]};
+const tbl=(h,rows)=>`<div class=sc><table><tr>${h.map((c,i)=>`<th${i?'':' class=l'}>${c}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map((c,i)=>`<${i?'td':'th class=l'}>${c}</${i?'td':'th'}>`).join('')}</tr>`).join('')}</table></div>`;
+function splits(L,fn){const rows=[['Season',...fn(L)],['1st half',...fn(L.filter(x=>half(x.g)==1))],['2nd half',...fn(L.filter(x=>half(x.g)==2))]];
+ for(let m=3;m<=9;m++){const l=L.filter(x=>SCH[x.g-1].m==m);if(l.length)rows.push([MN[m],...fn(l)])}
+ const g=[...new Set(L.map(x=>x.g))].sort((a,b)=>a-b);
+ [5,10].forEach(n=>{if(g.length){const s=new Set(g.slice(-n));rows.push(['Last '+n+' G',...fn(L.filter(x=>s.has(x.g)))])}});return rows}
+const gs=()=>Object.keys(S.res).map(Number).sort((a,b)=>a-b),win=g=>S.res[g][0]>S.res[g][1];
+function trow(l,set){let w=0,L=0,rs=0,ra=0;gs().filter(g=>set.has(g)).forEach(g=>{const[a,b]=S.res[g];rs+=a;ra+=b;a>b?w++:L++});const b=B(S.bat.filter(x=>set.has(x.g))),p=P(S.pit.filter(x=>set.has(x.g)));return[l,w+'-'+L,rs,ra,f3(b.avg),f3(b.ops),b.hr,f2(p.era)]}
+function vGames(){return '<h2>Games</h2><div class=card>'+SCH.map(s=>{const r=S.res[s.g];return `<div class=gm onclick="go(${s.g})"><span><b>#${s.g}</b> ${MN[s.m]} ${s.d} ${s.a?'@':'vs'} ${s.o}</span><span class="${r?(r[0]>r[1]?'w':'x'):''}">${r?(r[0]>r[1]?'W ':'L ')+r[0]+'-'+r[1]:''}</span></div>`}).join('')+'</div>'}
+const ni=(id,l,x='')=>`<label>${l}<input id=${id} type=number inputmode=numeric min=0 ${x}></label>`;
+function vAdd(){const x=SCH[sel-1];
+ const o=SCH.map(s=>`<option value=${s.g}${s.g==sel?' selected':''}>#${s.g} ${MN[s.m]} ${s.d} ${s.a?'@':'vs'} ${s.o}${S.res[s.g]?' ✓':''}</option>`).join('');
+ const ho=S.h.map((n,i)=>`<option value=${i}>${esc(n)}</option>`).join(''),po=S.p.map((n,i)=>`<option value=${i}>${esc(n)}</option>`).join('');
+ const ls=S.bat.map((b,i)=>b.g==sel?`<div class=ln><span>${esc(b.n)}: ${b.h}-${b.ab}${b.hr?', '+b.hr+' HR':''}${b.rbi?', '+b.rbi+' RBI':''}${b.bb?', '+b.bb+' BB':''}</span><a onclick="del('bat',${i})">✕</a></div>`:'').join('')+S.pit.map((p,i)=>p.g==sel?`<div class=ln><span>${esc(p.n)}: ${ip(p.o)} IP, ${p.er} ER, ${p.so} K${p.w?' (W)':p.l?' (L)':p.sv?' (SV)':p.hld?' (HLD)':''}</span><a onclick="del('pit',${i})">✕</a></div>`:'').join('');
+ return `<h2>Add a game</h2><select onchange="sel=+this.value;MSG='';render()">${o}</select><div id=ms class=ms>${esc(MSG)}</div>
+<div class=card><b>Final score</b> <span class=mu>Jays ${x.a?'at':'vs'} ${x.o}</span><div class=g2>${ni('rs','Jays (RS)')}${ni('ra','Them (RA)')}</div><button class=p onclick="score()">Save score</button></div>
+<div class=card><b>Hitter line</b><select id=hn>${ho}</select><div class=g>${K.map(k=>ni('b'+k,k.toUpperCase())).join('')}</div><button class=p onclick="addB()">Add hitter</button></div>
+<div class=card><b>Pitcher line</b><select id=pn>${po}</select><div class=g>${ni('pip','IP','step=0.1')}${ni('ph','H')}${ni('pr','R')}${ni('per','ER')}${ni('pbb','BB')}${ni('pso','SO')}</div>
+<div class=g2><select id=pd><option value="">No decision</option><option>W</option><option>L</option><option>SV</option><option>HLD</option></select><label style="padding-top:14px"><input id=pgs type=checkbox style="width:auto"> Started</label></div><button class=p onclick="addP()">Add pitcher</button></div>
+<h3>Logged for this game</h3><div class=card>${ls||'<span class=mu>Nothing yet.</span>'}</div>`}
+const N=id=>+($('#'+id).value)||0;
+function msg(m,e){MSG=m;e?$('#ms').textContent=m:render()}
+function score(){const a=$('#rs').value,b=$('#ra').value;if(a===''||b==='')return msg('Enter both scores.',1);S.res[sel]=[+a,+b];save();msg('Score saved.')}
+function addB(){const i=$('#hn').value;if(i==='')return msg('Add hitters on the Roster tab first.',1);const n=S.h[i],o={g:sel,n};K.forEach(k=>o[k]=N('b'+k));
+ if(o.h>o.ab)return msg('Hits can’t exceed at-bats.',1);if(o.d+o.t+o.hr>o.h)return msg('2B + 3B + HR can’t exceed hits.',1);
+ if(S.bat.some(x=>x.g==sel&&x.n==n))return msg(n+' is already logged for this game.',1);S.bat.push(o);save();msg('Added '+n+'.')}
+function addP(){const i=$('#pn').value;if(i==='')return msg('Add pitchers on the Roster tab first.',1);const n=S.p[i],v=parseFloat($('#pip').value)||0,fr=Math.round((v%1)*10);
+ if(fr>2)return msg('IP decimals are thirds: use .0, .1 or .2.',1);const d=$('#pd').value,x={g:sel,n,o:Math.floor(v)*3+fr,h:N('ph'),r:N('pr'),er:N('per'),bb:N('pbb'),so:N('pso'),gs:$('#pgs').checked?1:0,w:+(d=='W'),l:+(d=='L'),sv:+(d=='SV'),hld:+(d=='HLD')};
+ if(x.er>x.r)return msg('ER can’t exceed R.',1);if(S.pit.some(y=>y.g==sel&&y.n==n))return msg(n+' is already logged for this game.',1);S.pit.push(x);save();msg('Added '+n+'.')}
+function del(k,i){S[k].splice(i,1);save();render()}
+function go(g){sel=g;tab='add';MSG='';render()}
+function vTeam(){const a=gs(),n=a.length,w=a.filter(win).length;let st='–';
+ if(n){const c=win(a[n-1]);let k=0;for(let i=n-1;i>=0&&win(a[i])==c;i--)k++;st=(c?'W':'L')+k}
+ const H=['','W-L','RS','RA','AVG','OPS','HR','ERA'],sp=[['1st half',new Set(a.filter(g=>half(g)==1))],['2nd half',new Set(a.filter(g=>half(g)==2))]];
+ for(let m=3;m<=9;m++){const s=new Set(a.filter(g=>SCH[g-1].m==m));if(s.size)sp.push([MN[m],s])}sp.push(['Season',new Set(a)]);
+ return `<h2>Team</h2><div class=card><div class=big>${w}-${n-w}</div><span class=mu>${n?(w/n).toFixed(3).replace(/^0/,''):'.000'} win % · streak ${st}</span></div><h3>Recent form</h3>${tbl(H,[trow('Last 5',new Set(a.slice(-5))),trow('Last 10',new Set(a.slice(-10)))])}<h3>Splits</h3>${tbl(H,sp.map(([l,s])=>trow(l,s)))}`}
+function dp(k,i){det={k,n:S[k][i]};render()}
+function vPlayers(){let o='<h2>Players</h2><p class=mu>Tap a player’s name to see his splits: season, 1st and 2nd half, each month, and last 5 and 10 games.</p>';
+ if(det){const h=det.k=='h',L=(h?S.bat:S.pit).filter(x=>x.n==det.n);o+=`<div class=card><b>${esc(det.n)}</b> · <a onclick="det=null;render()">close</a></div>`+tbl(['Split',...(h?hc:pc)],splits(L,h?hrow:prow))}
+ return o+'<h3>Hitters</h3>'+(S.h.length?tbl(['Player',...hc],S.h.map((n,i)=>[`<a onclick="dp('h',${i})">${esc(n)}</a>`,...hrow(S.bat.filter(x=>x.n==n))])):'<span class=mu>Add hitters on the Roster tab.</span>')+'<h3>Pitchers</h3>'+(S.p.length?tbl(['Player',...pc],S.p.map((n,i)=>[`<a onclick="dp('p',${i})">${esc(n)}</a>`,...prow(S.pit.filter(x=>x.n==n))])):'<span class=mu>Add pitchers on the Roster tab.</span>')}
+function vRoster(){const l=(k,t)=>`<div class=card><b>${t}</b><div class=row><input id=n${k} placeholder="Add a name"><button class=p style="margin:0" onclick="addN('${k}')">Add</button></div>`+S[k].map((n,i)=>`<div class=ln><span>${esc(n)}</span><a onclick="delN('${k}',${i})">✕</a></div>`).join('')+'</div>';
+ return `<h2>Roster</h2>${l('h','Hitters')}${l('p','Pitchers')}<div class=card><b>Backup</b><p class=mu>Your data saves on this device${ref?' and to your account':''}. To back it up or move it, copy the text below.</p><button onclick="$('#bx').value=JSON.stringify(S)">Show backup</button> <button onclick="rst()">Restore from box</button><textarea id=bx rows=4></textarea><div class=ms>${esc(MSG)}</div></div>`}
+function addN(k){const v=$('#n'+k).value.trim();if(v&&!S[k].includes(v)){S[k].push(v);save()}render()}
+function delN(k,i){S[k].splice(i,1);save();render()}
+function rst(){try{const d=JSON.parse($('#bx').value);if(!Array.isArray(d.h)||!Array.isArray(d.bat))throw 0;S=d;save();MSG='Restored.'}catch(e){MSG='That backup text isn’t valid.'}render()}
+function T(t){tab=t;det=null;MSG='';render()}
+function render(){$('#app').innerHTML=({games:vGames,add:vAdd,team:vTeam,players:vPlayers,roster:vRoster})[tab]();document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.t==tab?'on':'');if(tab=='add'&&S.res[sel]){$('#rs').value=S.res[sel][0];$('#ra').value=S.res[sel][1]}scrollTo(0,0)}
+render();
+</script></body></html>
