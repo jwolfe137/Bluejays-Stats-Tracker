@@ -253,6 +253,42 @@ function addN(k){const v=$('#n'+k).value.trim();if(v&&!S[k].includes(v)){S[k].pu
 function delN(k,i){S[k].splice(i,1);save();render()}
 function rst(){try{const d=JSON.parse($('#bx').value);if(!Array.isArray(d.h)||!Array.isArray(d.bat))throw 0;S=d;save();MSG='Restored.'}catch(e){MSG='That backup text isn’t valid.'}render()}
 function T(t){tab=t;det=null;MSG='';ce=null;dl=0;an=null;sbo=null;adel=null;pp=null;render();scrollTo(0,0)}
+let popupEditor=true,actionSelection='',popupMarkup='';
+const baseEdPanel=edPanel,basePopHTML=popHTML,baseVScore=vScore;
+const scoreActionHandlers={tr,tm2,sr,sot,opp,cc};
+edPanel=function(L,C){
+ const html=baseEdPanel(L,C);
+ if(!ce)return html;
+ if(!popupEditor)return html.replace('<div class=edw>','<div class=edw><button onclick="usePopupEditor()">Use popup menu</button>');
+ const actions=html.replace(/<button(?: class="([^"]*)")? onclick="(tr|tm2|sr|sot|opp|cc)\((.*?)\)">/g,(match,cls='',fn,args='')=>{
+  const value=args.trim(),key=fn+':'+value.replace(/^['"]|['"]$/g,''),classes=[cls,actionSelection===key?'score-selected':''].filter(Boolean).join(' ');
+  return `<button${classes?` class="${classes}"`:''} onclick="scoreAction(this,'${key}','${fn}'${value?','+value:''})">`;
+ }).replace('Tap to fill in. Tap again to remove. It saves by itself.','Tap an action twice: first selects it, second records it. It saves by itself.')
+  .replace('onclick="ce=null;render()"','onclick="closeScoreEditor()"');
+ popupMarkup=`<div class="score-editor-head"><button onclick="useInlineEditor()">Use inline editor</button><button onclick="closeScoreEditor()">Close</button></div>${actions}`;
+ return '';
+};
+popHTML=function(){
+ const editor=popupEditor&&ce?`<div class="bk" onclick="closeScoreEditor()"><div class="pop score-pop" onclick="event.stopPropagation()">${popupMarkup}</div></div>`:'';
+ return editor+basePopHTML();
+};
+vScore=function(){return baseVScore().replace('Tap a box. Double-tap = run scored. Hold 3 sec = clear.','Tap a box to open actions. Double-tap an action to record it. Double-tap the box to mark a run. Hold 3 sec = clear.')};
+function ec(r,i){ce={r,i};sbo=null;popupEditor=true;actionSelection='';render()}
+function scoreAction(el,key,fn,arg){
+ if(actionSelection!==key){
+  document.querySelectorAll('.score-selected').forEach(button=>button.classList.remove('score-selected'));
+  actionSelection=key;el.classList.add('score-selected');return;
+ }
+ actionSelection='';scoreActionHandlers[fn](arg);
+}
+function closeScoreEditor(){ce=null;actionSelection='';render()}
+function useInlineEditor(){popupEditor=false;actionSelection='';render()}
+function usePopupEditor(){popupEditor=true;actionSelection='';render()}
+HLP.score[1][3]='Tap a box to open its action popup. Tap an action once to select it, then again to record it. Use “Use inline editor” to switch to the original under-batter panel if preferred. The editor saves by itself.';
+const scorePopupStyles=document.createElement('style');
+scorePopupStyles.textContent='.score-pop{width:min(560px,calc(100vw - 32px));max-height:85vh;overflow-y:auto;text-align:left;padding:14px}.score-pop .edw{position:static;width:auto;max-width:none;padding:0}.score-editor-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}.score-editor-head button{font-size:13px;padding:6px 9px}.score-pop .qk button.score-selected{outline:2px solid var(--ac);background:var(--ac);color:var(--bg)}';
+document.head.append(scorePopupStyles);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&popupEditor&&ce)closeScoreEditor()});
 function render(){const g0=document.querySelector('.scg'),sl=g0?g0.parentElement.scrollLeft:0;$('#app').innerHTML=({home:vHome,save:vSave,score:vScore,games:vGames,add:vAdd,team:vTeam,players:vPlayers,roster:vRoster,backup:vBackup,archive:vArchive,print:vPrint})[tab]();$('nav').style.display=tab=='home'?'none':'flex';document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.t==tab?'on':'');if(tab=='add'&&S.res[sel]){$('#rs').value=S.res[sel][0];$('#ra').value=S.res[sel][1]}const g1=document.querySelector('.scg');if(g1)g1.parentElement.scrollLeft=sl}
 render();
 </script></body></html>
