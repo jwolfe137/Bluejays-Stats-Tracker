@@ -272,7 +272,9 @@ function decorateScoreCells(html,maps){
  return html.replace(/(<td class="cl[^"]*"[^>]*>)([\s\S]*?)<\/td>/g,(match,open,content)=>{
   const team=Math.floor(index/81),cell=index%81;index++;
   const c=(maps[team]||{})[Math.floor(cell/9)+'_'+cell%9]||{};
-  return `${open}${diamondSvg(c)}${content}</td>`;
+  const small=content.match(/<small>[\s\S]*?<\/small>/)?.[0]||'',badges=content.match(/<i class=(?:rb|ot)>[\s\S]*?<\/i>/g)||[];
+  const label=content.replace(/<small>[\s\S]*?<\/small>/,'').replace(/<i class=(?:rb|ot)>[\s\S]*?<\/i>/g,'');
+  return `${open}${diamondSvg(c)}<span class=cltxt><span class=cl-result>${label}</span>${small}</span>${badges.join('')}</td>`;
  });
 }
 let popupEditor=true,actionSelection='',popupMarkup='';
@@ -285,7 +287,7 @@ edPanel=function(L,C){
  const actions=html.replace(/<button(?: class="([^"]*)")? onclick="(tr|tm2|sr|sot|opp|cc)\((.*?)\)">/g,(match,cls='',fn,args='')=>{
   const value=args.trim(),key=fn+':'+value.replace(/^['"]|['"]$/g,''),classes=[cls,actionSelection===key?'score-selected':''].filter(Boolean).join(' ');
   return `<button${classes?` class="${classes}"`:''} onclick="scoreAction(this,'${key}','${fn}'${value?','+value:''})">`;
- }).replace('Tap to fill in. Tap again to remove. It saves by itself.','Tap an action twice: first selects it, second records it. It saves by itself.')
+ }).replace('Tap to fill in. Tap again to remove. It saves by itself.','Tap an action twice: first selects it, second records it. Results close the menu after recording. It saves by itself.')
   .replace('onclick="ce=null;render()"','onclick="closeScoreEditor()"');
  popupMarkup=`<div class="score-editor-head"><button onclick="useInlineEditor()">Use inline editor</button><button onclick="closeScoreEditor()">Close</button></div>${actions}`;
  return '';
@@ -302,7 +304,7 @@ function scoreAction(el,key,fn,arg){
   document.querySelectorAll('.score-selected').forEach(button=>button.classList.remove('score-selected'));
   actionSelection=key;el.classList.add('score-selected');return;
  }
- actionSelection='';scoreActionHandlers[fn](arg);
+ actionSelection='';scoreActionHandlers[fn](arg);if(fn=='tr'&&ce)closeScoreEditor();
 }
 function closeScoreEditor(){ce=null;actionSelection='';render()}
 function useInlineEditor(){popupEditor=false;actionSelection='';render()}
@@ -310,7 +312,7 @@ function usePopupEditor(){popupEditor=true;actionSelection='';render()}
 HLP.score[1][3]='Tap a box to open its action popup. Tap an action once to select it, then again to record it. Use “Use inline editor” to switch to the original under-batter panel if preferred. The editor saves by itself.';
 HLP.score[1].push('Each diamond follows the batter in that cell: hits and advances mark their progress, and a home run or Scored a run completes the path. To move a runner already on base, open that runner’s own cell and tap →2, →3 or →H.');
 const scorePopupStyles=document.createElement('style');
-scorePopupStyles.textContent='.score-pop{width:min(560px,calc(100vw - 32px));max-height:85vh;overflow-y:auto;text-align:left;padding:14px}.score-pop .edw{position:static;width:auto;max-width:none;padding:0}.score-editor-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}.score-editor-head button{font-size:13px;padding:6px 9px}.score-pop .qk button.score-selected{outline:2px solid var(--ac);background:var(--ac);color:var(--bg)}.dmd{position:absolute;z-index:0;left:50%;top:48%;width:26px;height:26px;transform:translate(-50%,-50%);pointer-events:none}.dm-path{fill:none;stroke:var(--ln);stroke-width:1.6;stroke-linecap:round}.dm-path.on{stroke:var(--ac);stroke-width:2}.dm-base{fill:var(--bg);stroke:var(--ln);stroke-width:1.2}.dm-base.on{fill:var(--ac);stroke:var(--ac)}.sd .dm-path.on,.sd .dm-base.on{stroke:#fff}.sd .dm-base.on{fill:#fff}';
+scorePopupStyles.textContent='.score-pop{width:min(560px,calc(100vw - 32px));max-height:85vh;overflow-y:auto;text-align:left;padding:14px}.score-pop .edw{position:static;width:auto;max-width:none;padding:0}.score-editor-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}.score-editor-head button{font-size:13px;padding:6px 9px}.score-pop .qk button.score-selected{outline:2px solid var(--ac);background:var(--ac);color:var(--bg)}.scg td.cl,.pt td.cl{min-width:52px;height:56px}.dmd{position:absolute;z-index:0;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);pointer-events:none}.dm-path{fill:none;stroke:var(--ln);stroke-width:1.6;stroke-linecap:round}.dm-path.on{stroke:var(--ac);stroke-width:2}.dm-base{fill:var(--bg);stroke:var(--ln);stroke-width:1.2}.dm-base.on{fill:var(--ac);stroke:var(--ac)}.cltxt{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;width:100%;box-sizing:border-box;line-height:1.1;pointer-events:none}.cl-result,.cltxt small{background:var(--bg);color:var(--fg)}.cl-result{display:inline-block;padding:0 2px;position:relative;z-index:1}.cltxt small{display:block;font-size:9px;line-height:1.05;white-space:normal;max-width:100%;padding:0 2px;box-sizing:border-box}.sd .dm-path.on,.sd .dm-base.on{stroke:#fff}.sd .dm-base.on{fill:#fff}.sd .cl-result,.sd .cltxt small{background:var(--ok);color:#fff}';
 document.head.append(scorePopupStyles);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&popupEditor&&ce)closeScoreEditor()});
 function render(){const g0=document.querySelector('.scg'),sl=g0?g0.parentElement.scrollLeft:0;$('#app').innerHTML=({home:vHome,save:vSave,score:vScore,games:vGames,add:vAdd,team:vTeam,players:vPlayers,roster:vRoster,backup:vBackup,archive:vArchive,print:vPrint})[tab]();$('nav').style.display=tab=='home'?'none':'flex';document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.t==tab?'on':'');if(tab=='add'&&S.res[sel]){$('#rs').value=S.res[sel][0];$('#ra').value=S.res[sel][1]}const g1=document.querySelector('.scg');if(g1)g1.parentElement.scrollLeft=sl}
