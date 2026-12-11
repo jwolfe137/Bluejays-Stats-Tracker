@@ -269,7 +269,7 @@ function diamondSvg(c){
 }
 function decorateScoreCells(html,maps){
  let index=0;
- return html.replace(/(<td class="cl[^"]*">)([\s\S]*?)<\/td>/g,(match,open,content)=>{
+ return html.replace(/(<td class="cl[^"]*"[^>]*>)([\s\S]*?)<\/td>/g,(match,open,content)=>{
   const team=Math.floor(index/81),cell=index%81;index++;
   const c=(maps[team]||{})[Math.floor(cell/9)+'_'+cell%9]||{};
   return `${open}${diamondSvg(c)}${content}</td>`;
@@ -295,7 +295,7 @@ popHTML=function(){
  return editor+basePopHTML();
 };
 vScore=function(){const html=baseVScore().replace('Tap a box. Double-tap = run scored. Hold 3 sec = clear.','Tap a box to open actions. Double-tap an action to record it. Double-tap the box to mark a run. Hold 3 sec = clear.');return decorateScoreCells(html,[scd()['c'+sf()]||{}])};
-vPrint=function(){const html=baseVPrint(),d=fixsc(S.sc[pk]||NEW());return decorateScoreCells(html,[d.c0||{},d.c2||{}])};
+vPrint=function(){const html=baseVPrint(),d=fixsc(S.sc[pk]||NEW());return decorateScoreCells(html,[d.c||{},d.c2||{}])};
 function ec(r,i){ce={r,i};sbo=null;popupEditor=true;actionSelection='';render()}
 function scoreAction(el,key,fn,arg){
  if(actionSelection!==key){
