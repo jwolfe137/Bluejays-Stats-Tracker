@@ -53,7 +53,7 @@ const CITY_CODES={NYY:'NYY',NYM:'NYM',LAD:'LAD',LAA:'ANA',CWS:'CWS',CHC:'CHC',AT
 const cityCode=o=>CITY_CODES[o]||o;
 const MN=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct'];
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const MAX_BACKUP_CHARS=5*1024*1024,MAX_INNINGS=100,MAX_STATS=5000;
+const MAX_BACKUP_CHARS=5*1024*1024,MAX_INNINGS=100,MAX_STATS=5000,MAX_SAVED_ITEMS=25000,MAX_SAVED_TEXT=50000;
 const isRecord=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&(Object.getPrototypeOf(v)===Object.prototype||Object.getPrototypeOf(v)===null);
 function backupList(v,max,label){if(v==null)return[];if(!Array.isArray(v)||v.length>max)throw Error(label);return v}
 function backupText(v,max=200,label='text'){if(v==null)return'';if(typeof v!=='string'||v.length>max)throw Error(label);return v}
@@ -71,24 +71,25 @@ function backupEntries(v,max,label){
  return keys.map(k=>[k,v[k]]);
 }
 function safeGameKey(k){return/^[1-9]\d*$/.test(k)?+k<=SCH.length:/^o[a-z0-9]{1,24}$/i.test(k)}
-function normalizeScorecard(raw){
+function normalizeScorecard(raw,saved=false){
+ const text=(v,max,label)=>backupText(v,saved?MAX_SAVED_TEXT:max,label);
  if(!isRecord(raw))throw Error('scorecard');
  const lineup=key=>{const a=backupList(raw[key],9,key);return Array.from({length:9},(_,i)=>{
   const p=a[i]??{};if(!isRecord(p))throw Error('lineup');
   const subs=backupList(p.subs,100,'substitutes').map(x=>{
    if(!isRecord(x))throw Error('substitute');
-   return{n:backupText(x.n,160,'substitute name'),i:backupNumber(x.i,1,MAX_INNINGS,'substitute inning',1,true),p:backupText(x.p,40,'position'),t:backupText(x.t,40,'substitute type')}
+   return{n:text(x.n,160,'substitute name'),i:backupNumber(x.i,1,MAX_INNINGS,'substitute inning',1,true),p:text(x.p,40,'position'),t:text(x.t,40,'substitute type')}
   });
-  return{n:backupText(p.n,160,'batter name'),p:backupText(p.p,40,'position'),subs}
+  return{n:text(p.n,160,'batter name'),p:text(p.p,40,'position'),subs}
  })};
  const cells=key=>{
   const out=Object.create(null);
   for(const [k,v] of backupEntries(raw[key],900,'score cells')){
    const m=k.match(/^([0-8])_(0|[1-9]\d?)$/);if(!m||+m[2]>=MAX_INNINGS||!isRecord(v))throw Error('score cell');
    const c={};
-   if(v.t!=null)c.t=backupText(v.t,500,'result');
-   if(v.m!=null)c.m=backupText(v.m,500,'movement');
-   if(v.w!=null)c.w=backupText(v.w,500,'note');
+   if(v.t!=null)c.t=text(v.t,500,'result');
+   if(v.m!=null)c.m=text(v.m,500,'movement');
+   if(v.w!=null)c.w=text(v.w,500,'note');
    if(v.s!=null){if(v.s!==0&&v.s!==1&&v.s!==false&&v.s!==true)throw Error('scored flag');c.s=+!!v.s}
    if(v.ah!=null){if(v.ah!==0&&v.ah!==1&&v.ah!==false&&v.ah!==true)throw Error('home run flag');c.ah=+!!v.ah}
    if(v.b!=null)c.b=backupNumber(v.b,1,4,'RBI',undefined,true);
@@ -99,7 +100,7 @@ function normalizeScorecard(raw){
  };
  const pitchers=key=>backupList(raw[key],100,'pitchers').map(p=>{
   if(!isRecord(p))throw Error('pitcher');
-  return{n:backupText(p.n,160,'pitcher name'),ip:backupInput(p.ip,40),h:backupInput(p.h,40),r:backupInput(p.r,40),er:backupInput(p.er,40),bb:backupInput(p.bb,40),so:backupInput(p.so,40)}
+  return{n:text(p.n,160,'pitcher name'),ip:backupInput(p.ip,40),h:backupInput(p.h,40),r:backupInput(p.r,40),er:backupInput(p.er,40),bb:backupInput(p.bb,40),so:backupInput(p.so,40)}
  });
  const line=raw.ls==null?[[],[]]:raw.ls;
  if(!Array.isArray(line)||line.length>2)throw Error('line score');
@@ -111,72 +112,78 @@ function normalizeScorecard(raw){
  return{
   lu:lineup('lu'),c,pt:pitchers('pt'),lu2:lineup('lu2'),c2,pt2:pitchers('pt2'),ls,
   lh:[0,1].map(i=>backupInput(lh[i],8,'hits')),le:[0,1].map(i=>backupInput(le[i],8,'errors')),
-  nt:backupText(raw.nt,10000,'notes'),ti:backupText(raw.ti,300,'title'),
+  nt:text(raw.nt,10000,'notes'),ti:text(raw.ti,300,'title'),
   fin:raw.fin===true||raw.fin===1?1:0,fd:backupNumber(raw.fd,0,Number.MAX_SAFE_INTEGER,'finish date',0,true),inn:innings,
-  xnb:backupList(raw.xnb,500,'custom names').map(n=>backupText(n,160,'custom name')),
-  xnp:backupList(raw.xnp,500,'custom names').map(n=>backupText(n,160,'custom name'))
+  xnb:backupList(raw.xnb,saved?MAX_SAVED_ITEMS:500,'custom names').map(n=>text(n,160,'custom name')),
+  xnp:backupList(raw.xnp,saved?MAX_SAVED_ITEMS:500,'custom names').map(n=>text(n,160,'custom name'))
  };
 }
-function normalizeState(raw){
+function normalizeState(raw,saved=false){
  if(!isRecord(raw)||!Array.isArray(raw.h)||!Array.isArray(raw.bat))throw Error('backup format');
- const names=v=>backupList(v,500,'roster').map(n=>backupText(n,160,'player name'));
- const stats=(v,fields)=>backupList(v,MAX_STATS,'stats').map(x=>{
+ const list=(v,max,label)=>backupList(v,saved?Math.max(max,MAX_SAVED_ITEMS):max,label);
+ const entries=(v,max,label)=>backupEntries(v,saved?Math.max(max,MAX_SAVED_ITEMS):max,label);
+ const text=(v,max,label)=>backupText(v,saved?MAX_SAVED_TEXT:max,label);
+ const names=v=>list(v,500,'roster').map(n=>text(n,160,'player name'));
+ const stats=(v,fields)=>list(v,saved?MAX_SAVED_ITEMS:MAX_STATS,'stats').map(x=>{
   if(!isRecord(x))throw Error('stat line');
-  const row={g:backupNumber(x.g,1,SCH.length,'game',undefined,true),n:backupText(x.n,160,'player name')};
+  const row={g:backupNumber(x.g,1,SCH.length,'game',undefined,true),n:text(x.n,160,'player name')};
   fields.forEach(k=>row[k]=backupNumber(x[k],0,1000000,k,0,true));
   return row;
  });
  const res=Object.create(null);
- for(const [k,v] of backupEntries(raw.res,2000,'results')){
+ for(const [k,v] of entries(raw.res,2000,'results')){
   if(!/^[1-9]\d*$/.test(k)||+k>SCH.length||!Array.isArray(v)||v.length!==2)throw Error('result');
   res[k]=v.map(n=>backupNumber(n,0,10000,'score',undefined,true));
  }
  const star=Object.create(null);
- for(const [k,v] of backupEntries(raw.star,2000,'stars')){
+ for(const [k,v] of entries(raw.star,2000,'stars')){
   if(!safeGameKey(k))throw Error('star');
   if(v===1||v===true)star[k]=1;
  }
- const ot=backupList(raw.ot,1000,'other games').map((g,i)=>{
+ const ot=list(raw.ot,1000,'other games').map((g,i)=>{
   if(!isRecord(g))throw Error('other game');
-  const id=g.id==null?`o${i}legacy`:backupText(g.id,25,'game id');
+  const id=g.id==null?`o${i}legacy`:text(g.id,25,'game id');
   if(!/^o[a-z0-9]{1,24}$/i.test(id))throw Error('game id');
-  return{id,d:backupText(g.d,40,'date'),a:backupText(g.a,160,'team name'),as:backupText(g.as,20,'score'),h:backupText(g.h,160,'team name'),hs:backupText(g.hs,20,'score'),v:backupText(g.v,500,'venue'),n:backupText(g.n,1000,'game notes')};
+  return{id,d:text(g.d,40,'date'),a:text(g.a,160,'team name'),as:text(g.as,20,'score'),h:text(g.h,160,'team name'),hs:text(g.hs,20,'score'),v:text(g.v,500,'venue'),n:text(g.n,1000,'game notes')};
  });
  if(new Set(ot.map(g=>g.id)).size!==ot.length)throw Error('duplicate game id');
  const sc=Object.create(null);
- for(const [k,v] of backupEntries(raw.sc,1000,'scorecards')){
+ for(const [k,v] of entries(raw.sc,1000,'scorecards')){
   if(!safeGameKey(k))throw Error('scorecard id');
-  sc[k]=normalizeScorecard(v);
+  sc[k]=normalizeScorecard(v,saved);
  }
- const lk=raw.lk==null?null:backupText(String(raw.lk),25,'last scorecard');
+ const lk=raw.lk==null?null:text(String(raw.lk),25,'last scorecard');
  return{h:names(raw.h),p:names(raw.p),res,bat:stats(raw.bat,['ab','r','h','d','t','hr','rbi','bb','so','sb']),pit:stats(raw.pit,['o','h','r','er','bb','so','gs','w','l','sv','hld']),t:backupNumber(raw.t,0,Number.MAX_SAFE_INTEGER,'timestamp',0,true),star,ot,sc,lb:backupNumber(raw.lb,0,Number.MAX_SAFE_INTEGER,'backup date',0,true),lk:safeGameKey(lk||'')?lk:null};
 }
-function parseBackup(text){
+function parseState(text,saved=false){
  if(typeof text!=='string'||text.length>MAX_BACKUP_CHARS)throw Error('backup size');
- let depth=0,tokens=0,quoted=false,escaped=false;
+ let depth=0,tokens=0,quoted=false,escaped=false;const maxTokens=saved?1000000:200000;
  for(const ch of text){
   if(quoted){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')quoted=false;continue}
   if(ch==='"')quoted=true;
-  else if(ch==='{'||ch==='['){if(++depth>40||++tokens>200000)throw Error('backup structure')}
+  else if(ch==='{'||ch==='['){if(++depth>40||++tokens>maxTokens)throw Error('backup structure')}
   else if(ch==='}'||ch===']'){if(--depth<0)throw Error('backup syntax')}
-  else if(ch===','||ch===':'){if(++tokens>200000)throw Error('backup structure')}
+  else if(ch===','||ch===':'){if(++tokens>maxTokens)throw Error('backup structure')}
  }
  if(depth!==0||quoted)throw Error('backup syntax');
- return normalizeState(JSON.parse(text));
+ return normalizeState(JSON.parse(text),saved);
 }
+function parseBackup(text){return parseState(text)}
+function parseSavedState(text){return parseState(text,true)}
 document.getElementById('lgi').src=LOGO;
-let S=null;try{const saved=localStorage.getItem('j27');if(saved)S=parseBackup(saved)}catch(e){}
+let loadError='',rawSaved='',S=null;try{const saved=localStorage.getItem('j27');if(saved)S=parseSavedState(saved)}catch(e){loadError='Saved data could not be loaded safely. The original browser copy is being preserved.';try{rawSaved=localStorage.getItem('j27')||''}catch(x){}}
 S=S||{h:[],p:[],res:{},bat:[],pit:[],t:0};S.star=S.star||{};S.ot=S.ot||[];S.sc=S.sc||{};
 let tab='home',sel=(SCH.find(s=>!S.res[s.g])||SCH[161]).g,MSG='',det=null,ref=null,tm=0;
-function save(){S.t=Date.now();persist();clearTimeout(tm);tm=setTimeout(()=>{if(ref)ref.set({j:JSON.stringify(S),t:S.t}).catch(()=>{})},800)}
-(async()=>{try{const db=await claude.use('db'),us=await claude.use('user');if(!db||!us)return;const id=await us.id();ref=db.collection('data/users/'+id).doc('s27');const sn=await ref.get();if(sn.exists){const d=sn.data();if(d&&d.t>S.t){S=parseBackup(d.j);persist();render()}}else if(S.t)save()}catch(e){}})();
+function requireRecovery(raw){if(!loadError){if(typeof raw==='string')rawSaved=raw;else try{rawSaved=JSON.stringify(raw)||''}catch(e){rawSaved=''}}loadError='Saved data could not be loaded safely. The original copy is being preserved.';render()}
+function save(){if(loadError)return;S.t=Date.now();persist();clearTimeout(tm);tm=setTimeout(()=>{if(ref)ref.set({j:JSON.stringify(S),t:S.t}).catch(()=>{})},800)}
+(async()=>{try{const db=await claude.use('db'),us=await claude.use('user');if(!db||!us)return;const id=await us.id();ref=db.collection('data/users/'+id).doc('s27');const sn=await ref.get();if(sn.exists){const d=sn.data();if(d&&d.t>S.t){let cloudState;try{cloudState=parseSavedState(d.j)}catch(e){requireRecovery(d.j);return}S=cloudState;loadError='';rawSaved='';persist();render()}}else if(S.t)save()}catch(e){}})();
 let ST='Checking storage…',D;
 const fix=()=>{S.star=S.star||{};S.ot=S.ot||[];S.sc=S.sc||{};S.ot.forEach((g,i)=>{if(!g.id)g.id='o'+i+Date.now().toString(36)})};
 const idb=()=>D||(D=new Promise((ok,no)=>{const r=indexedDB.open('baseballTracker',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
 const kv=(m,k,v)=>idb().then(d=>new Promise((ok,no)=>{const t=d.transaction('kv',m=='get'?'readonly':'readwrite'),o=t.objectStore('kv'),q=m=='get'?o.get(k):o.put(v,k);t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)}));
-function persist(){fix();try{localStorage.setItem('j27',JSON.stringify(S))}catch(e){}kv('put','state',S).catch(()=>{ST='Database unavailable here. Using browser storage only.'})}
+function persist(){if(loadError)return;fix();try{localStorage.setItem('j27',JSON.stringify(S))}catch(e){}kv('put','state',S).catch(()=>{ST='Database unavailable here. Using browser storage only.'})}
 (async()=>{try{const old=S,r=await kv('get','state');
- if(r&&(r.t||0)>=(old.t||0)){S=normalizeState(r);sel=(SCH.find(s=>!S.res[s.g])||SCH[161]).g;sk=null;ST='Saved in this browser’s database.'}
+ if(r&&(r.t||0)>=(old.t||0)){let dbState;try{dbState=normalizeState(r,true)}catch(e){requireRecovery(r);ST='Saved data could not be loaded safely.';return}S=dbState;loadError='';rawSaved='';sel=(SCH.find(s=>!S.res[s.g])||SCH[161]).g;sk=null;ST='Saved in this browser’s database.'}
  else if(old.t||old.h.length||old.bat.length){await kv('put','state',old);const b=await kv('get','state');ST=JSON.stringify(b)===JSON.stringify(old)?'Your earlier data was moved to the new database and checked. The old copy was kept.':'Move not confirmed. Your data is still safe in browser storage.'}
  else ST='Saved in this browser’s database.';
  fix();if(navigator.storage&&navigator.storage.persist)ST+=(await navigator.storage.persist())?' Protected storage: on.':' Protected storage: not granted.'}catch(e){ST='Database unavailable here. Using browser storage only.'}render()})();
@@ -184,6 +191,8 @@ function star(){if(S.star[sel])delete S.star[sel];else S.star[sel]=1;save();rend
 function vHome(){return `<div style="text-align:center;margin:6px 0 2px"><img class=lgb src="${LOGO}" alt="The Baseball Tracker logo" width=112 height=112></div><h2 style="text-align:center">Welcome</h2><div class=card style="border:1px solid var(--ac)"><b>Early version.</b> This tracker is still being built, so expect changes and new features.</div><div class=card><b>What it’s for</b><p>Use it to move the stats from your scorecards into a permanent archive: the score, each hitter’s line and each pitcher’s line, game by game.</p></div><div class=card><b>How to use it</b><p>1. <b>Roster:</b> add your hitters and pitchers. Tap a name to see splits.<br>2. <b>Entry:</b> pick a game, save the score, then add stat lines. Tap ☆ if you were there.<br>3. <b>Team</b> shows your record, recent form and splits.<br>4. <b>Games</b> shows the TOR schedule and a place for other games you attend.<br>5. <b>Score</b> is a digital copy of your scorecard for any game.<br>6. <b>Archive</b> keeps every game and scorecard. You can print a scorecard or save it as a PDF.<br>7. <b>Backup</b> saves your data to a file. Do it after each game.</p></div><div class=card><b>Where your data lives</b><p>Your data saves locally, on your own device, in this browser. Clearing your history won’t remove it, but clearing cookies or site data will, so download a backup from the Backup tab often.</p></div><button style="width:100%;padding:12px;margin-bottom:10px" onclick="bk0=tab;T('save')">How to keep your data safe</button><button class=p style="width:100%;padding:14px;font-size:17px" onclick="T('games')">Enter the tracker</button>`}
 let bk0='home';
 const OP={};
+function downloadRecoveryCopy(){try{const raw=rawSaved||localStorage.getItem('j27');if(!raw)throw Error('missing saved copy');const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='baseball-tracker-recovery-copy.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);MSG='Recovery copy downloaded. Keep it safe.'}catch(e){MSG='Could not download the saved copy here. Leave this page open and contact support.'}render()}
+function vRecovery(){return `<h2>Data recovery needed</h2><div class=card style="border-color:var(--no)"><b class=x>We couldn’t safely open the saved data in this browser.</b><p>The original saved copy is being preserved. Don’t clear browser data or continue entering information on this device.</p><p>First download a recovery copy and keep it somewhere safe. Then contact support with that file so the data can be checked and restored.</p><button class=p onclick="downloadRecoveryCopy()">Download recovery copy</button><label style="margin-top:12px">Or restore a backup file<input type=file accept=".json,application/json" onchange="rf(this.files[0])"></label><div class=ms>${esc(MSG)}</div></div>`}
 function sect(id,t,b,d){if(!(id in OP))OP[id]=!!d;const o=OP[id];return `<div class=card style="padding:0"><div class=sh onclick="tg('${id}')"><b>${t}</b><span>${o?'▾':'▸'}</span></div>${o?`<div class=sb>${b}</div>`:''}</div>`}
 function tg(id){OP[id]=!OP[id];render()}
 const HLP={
@@ -386,7 +395,7 @@ function delN(k,i){S[k].splice(i,1);save();render()}
 function rst(text){
  try{
   const d=parseBackup(typeof text==='string'?text:$('#bx').value);
-  S=d;sel=(SCH.find(s=>!S.res[s.g])||SCH[161]).g;sk=null;save();MSG='Restored.'
+  S=d;loadError='';rawSaved='';sel=(SCH.find(s=>!S.res[s.g])||SCH[161]).g;sk=null;save();MSG='Restored.'
  }catch(e){MSG='That backup is invalid or exceeds safety limits. Your current data was not changed.'}
  render()
 }
@@ -463,6 +472,6 @@ const scorePopupStyles=document.createElement('style');
 scorePopupStyles.textContent='.score-pop{width:min(560px,calc(100vw - 32px));max-height:85vh;overflow-y:auto;text-align:left;padding:14px}.score-pop .edw{position:static;width:auto;max-width:none;padding:0}.score-editor-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}.score-editor-head button{font-size:13px;padding:6px 9px}.score-pop .qk button.score-selected{outline:2px solid var(--ac);background:var(--ac);color:var(--bg)}.scg td.cl,.pt td.cl{min-width:60px;height:72px}.extra-head{padding:2px!important}.addinn{font-size:11px;white-space:nowrap;padding:5px!important}.dmd{position:absolute;z-index:0;left:50%;top:38%;width:48px;height:48px;transform:translate(-50%,-50%);pointer-events:none}.dm-path{fill:none;stroke:var(--ln);stroke-width:1.6;stroke-linecap:round}.dm-path.on{stroke:var(--ac);stroke-width:2}.dm-base{fill:var(--bg);stroke:var(--ln);stroke-width:1.2}.dm-base.on{fill:var(--ac);stroke:var(--ac)}.cltxt{position:absolute;z-index:2;inset:0;display:block;width:100%;height:100%;pointer-events:none}.cl-result{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:0 2px;z-index:1;background:var(--bg);color:var(--fg)}.scg td.cl .cltxt small,.pt td.cl .cltxt small{position:absolute;left:12px;right:2px;bottom:1px;text-align:center;display:block;font-size:9px;line-height:1.05;white-space:normal;max-width:none;padding:0 2px;box-sizing:border-box;background:var(--bg);color:var(--fg)}.sd .dm-path.on,.sd .dm-base.on{stroke:#fff}.sd .dm-base.on{fill:#fff}.sd .cl-result,.sd .cltxt small{background:var(--ok);color:#fff}';
 document.head.append(scorePopupStyles);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&popupEditor&&ce)closeScoreEditor()});
-function render(){const g0=document.querySelector('.scg'),sl=g0?g0.parentElement.scrollLeft:0;$('#app').innerHTML=({home:vHome,save:vSave,score:vScore,games:vGames,add:vAdd,team:vTeam,players:vPlayers,roster:vRoster,backup:vBackup,archive:vArchive,print:vPrint})[tab]();$('nav').style.display=tab=='home'?'none':'flex';document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.t==tab?'on':'');if(tab=='add'&&S.res[sel]){$('#rs').value=S.res[sel][0];$('#ra').value=S.res[sel][1]}const g1=document.querySelector('.scg');if(g1)g1.parentElement.scrollLeft=sl}
+function render(){if(loadError){$('#app').innerHTML=vRecovery();$('nav').style.display='none';return}const g0=document.querySelector('.scg'),sl=g0?g0.parentElement.scrollLeft:0;$('#app').innerHTML=({home:vHome,save:vSave,score:vScore,games:vGames,add:vAdd,team:vTeam,players:vPlayers,roster:vRoster,backup:vBackup,archive:vArchive,print:vPrint})[tab]();$('nav').style.display=tab=='home'?'none':'flex';document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.t==tab?'on':'');if(tab=='add'&&S.res[sel]){$('#rs').value=S.res[sel][0];$('#ra').value=S.res[sel][1]}const g1=document.querySelector('.scg');if(g1)g1.parentElement.scrollLeft=sl}
 render();
 </script></body></html>
