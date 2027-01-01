@@ -93,6 +93,7 @@ function normalizeScorecard(raw,saved=false){
    if(v.s!=null){if(v.s!==0&&v.s!==1&&v.s!==false&&v.s!==true)throw Error('scored flag');c.s=+!!v.s}
    if(v.ah!=null){if(v.ah!==0&&v.ah!==1&&v.ah!==false&&v.ah!==true)throw Error('home run flag');c.ah=+!!v.ah}
    if(v.b!=null)c.b=backupNumber(v.b,1,4,'RBI',undefined,true);
+   if(v.rb!=null)c.rb=backupNumber(v.rb,1,4,'automatic RBI',undefined,true);
    if(v.o!=null)c.o=backupNumber(v.o,0,3,'out number',undefined,true);
    out[k]=c;
   }
@@ -314,10 +315,11 @@ function homeRunRbi(C,row,inning){
  }
  return 1;
 }
-function rbiForCell(C,row,inning){const c=C[row+'_'+inning]||{};return c.b??homeRunRbi(C,row,inning)}
-function fcl(c){if(!c.t&&!c.m&&!c.s&&!c.b&&c.o==null)delete scd()['c'+sf()][ce.r+'_'+ce.i]}
-function tr(q){const c=gcell(),was=c.t;c.t=was==q?'':q;if(c.t=='HR'&&!c.s){c.s=1;c.ah=1}else if(was=='HR'&&c.t!='HR'&&c.ah){c.s=0;delete c.ah}fcl(c);save();render()}
-function cu(k,v){const c=gcell();c[k]=k=='s'?(v?1:0):v;if(k=='s')delete c.ah;if(k=='t'&&String(v).trim().toUpperCase()=='HR'&&!c.s){c.s=1;c.ah=1}fcl(c);save()}
+function rbiForCell(C,row,inning){const c=C[row+'_'+inning]||{};return c.b??c.rb??homeRunRbi(C,row,inning)}
+function lockHomeRunRbi(c){const C=scd()['c'+sf()];if(String(c.t||'').trim().toUpperCase()==='HR'){if(c.rb==null)c.rb=homeRunRbi(C,ce.r,ce.i)}else delete c.rb}
+function fcl(c){if(!c.t&&!c.m&&!c.s&&!c.b&&!c.rb&&c.o==null)delete scd()['c'+sf()][ce.r+'_'+ce.i]}
+function tr(q){const c=gcell(),was=c.t;c.t=was==q?'':q;if(c.t=='HR'&&!c.s){c.s=1;c.ah=1}else if(was=='HR'&&c.t!='HR'&&c.ah){c.s=0;delete c.ah}lockHomeRunRbi(c);fcl(c);save();render()}
+function cu(k,v){const c=gcell();c[k]=k=='s'?(v?1:0):v;if(k=='s')delete c.ah;if(k=='t'&&String(v).trim().toUpperCase()=='HR'&&!c.s){c.s=1;c.ah=1}if(k=='t')lockHomeRunRbi(c);fcl(c);save()}
 function sr(n){n=+n;const c=gcell();if(c.b==n)delete c.b;else c.b=n;fcl(c);save();render()}
 function sot(v){const c=gcell();if(v==null)delete c.o;else c.o=v;fcl(c);save();render()}
 function opp(k){pp={k};render()}
@@ -328,7 +330,7 @@ function hd(r,i,el){clearTimeout(ht);held=false;el.classList.add('hold');ht=setT
 function hu(){clearTimeout(ht);document.querySelectorAll('.hold').forEach(e=>e.classList.remove('hold'))}
 function toast(m,f){undoFn=f;const t=$('#toast');t.innerHTML=esc(m)+' · <a onclick="undo()">Undo</a>';t.className='toast on';clearTimeout(toastT);toastT=setTimeout(()=>{t.className='toast'},7000)}
 function undo(){if(undoFn)undoFn();undoFn=null;$('#toast').className='toast'}
-function edPanel(L,C){const r=ce.r,i=ce.i,c=C[r+'_'+i]||{},p=L[r],mv=(c.m||'').split(/\s+/),au=autoOuts(C,scoreInnings(scdBlank()))[r+'_'+i],rbi=rbiForCell(C,r,i),autoRbi=homeRunRbi(C,r,i);
+function edPanel(L,C){const r=ce.r,i=ce.i,c=C[r+'_'+i]||{},p=L[r],mv=(c.m||'').split(/\s+/),au=autoOuts(C,scoreInnings(scdBlank()))[r+'_'+i],rbi=rbiForCell(C,r,i),autoRbi=c.rb??homeRunRbi(C,r,i);
  const grp=(t,a,f,on)=>`<div class=eh>${t}</div><div class=qk>${a.map(q=>`<button class="${on(q)?'p':''}" onclick="${f}('${q}')">${q}</button>`).join('')}</div>`;
  const pb=['F','L','P','E'].map(k=>{const on=new RegExp('^'+k+'\\d$').test(c.t||'');return `<button class="${on?'p':''}" onclick="opp('${k}')">${on?c.t:k+' ▾'}</button>`}).join('');
  const ob=[['Auto',null],['1',1],['2',2],['3 (/3)',3],['None',0]].map(([l,v])=>`<button class="${(v==null?c.o==null:c.o===v)?'p':''}" onclick="sot(${v})">${l}${v==null&&au?' ('+au+')':''}</button>`).join('');
