@@ -56,3 +56,52 @@ test('restores large data and backups larger than the former 5 MB limit', () => 
 test('rejects invalid references instead of silently removing them', () => {
   assert.throws(() => context.parseBackup(JSON.stringify({ ...legacyBackup(), lk: 'unknown-game' })));
 });
+
+const outStart = html.indexOf('const OUTRE=');
+const outEnd = html.indexOf('function fcl', outStart);
+const progressStart = html.indexOf('function runnerProgress(c)');
+const progressEnd = html.indexOf('function diamondSvg(c)', progressStart);
+assert.notEqual(outStart, -1, 'scorecard out helpers were found in index.html');
+assert.notEqual(outEnd, -1, 'scorecard RBI helpers were found in index.html');
+assert.notEqual(progressStart, -1, 'runner progress helper was found in index.html');
+assert.notEqual(progressEnd, -1, 'runner progress helper end was found in index.html');
+vm.runInContext(
+  `${html.slice(outStart, outEnd)}\n${html.slice(progressStart, progressEnd)}\nglobalThis.homeRunRbi = homeRunRbi; globalThis.rbiForCell = rbiForCell;`,
+  context
+);
+
+test('automatically counts the batter and recorded runners for a home run', () => {
+  assert.equal(context.homeRunRbi({ '0_0': { t: 'HR' } }, 0, 0), 1);
+  const basesLoaded = {
+    '0_0': { t: '1B' },
+    '1_0': { t: 'BB' },
+    '2_0': { t: '2B' },
+    '3_0': { t: 'HR' }
+  };
+  assert.equal(context.homeRunRbi(basesLoaded, 3, 0), 4);
+});
+
+test('does not count recorded runners who already scored or were out', () => {
+  const cells = {
+    '0_0': { t: '1B', m: '→H' },
+    '1_0': { t: '2B', m: 'CS' },
+    '2_0': { t: '3B' },
+    '3_0': { t: 'HR' }
+  };
+  assert.equal(context.homeRunRbi(cells, 3, 0), 2);
+});
+
+test('carries the batting order into the next inning and honors a manual correction', () => {
+  const cells = {
+    '0_0': { t: '1B' },
+    '1_0': { t: 'K' },
+    '2_0': { t: 'K' },
+    '3_0': { t: 'K' },
+    '4_1': { t: '1B' },
+    '5_1': { t: 'HR', b: 4 }
+  };
+  assert.equal(context.homeRunRbi(cells, 5, 1), 2);
+  assert.equal(context.rbiForCell(cells, 5, 1), 4);
+  delete cells['5_1'].b;
+  assert.equal(context.rbiForCell(cells, 5, 1), 2);
+});
