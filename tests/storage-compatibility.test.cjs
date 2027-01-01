@@ -44,6 +44,15 @@ test('restores a newly versioned backup and refuses unsupported future versions'
   assert.throws(() => context.parseBackup(JSON.stringify({ ...legacyBackup(), formatVersion: 2 })));
 });
 
+test('preserves valid automatic RBI snapshots and rejects invalid values', () => {
+  const state = legacyBackup();
+  state.sc[1].c['0_0'] = { t: 'HR', rb: 3 };
+  assert.equal(context.parseBackup(JSON.stringify(state)).sc[1].c['0_0'].rb, 3);
+
+  state.sc[1].c['0_0'].rb = 5;
+  assert.throws(() => context.parseBackup(JSON.stringify(state)));
+});
+
 test('restores large data and backups larger than the former 5 MB limit', () => {
   const largeRows = { ...legacyBackup(), bat: Array.from({ length: 6001 }, (_, seq) => ({ ...legacyBackup().bat[0], seq })) };
   assert.equal(context.parseBackup(JSON.stringify(largeRows)).bat.length, 6001);
@@ -66,7 +75,7 @@ assert.notEqual(outEnd, -1, 'scorecard RBI helpers were found in index.html');
 assert.notEqual(progressStart, -1, 'runner progress helper was found in index.html');
 assert.notEqual(progressEnd, -1, 'runner progress helper end was found in index.html');
 vm.runInContext(
-  `${html.slice(outStart, outEnd)}\n${html.slice(progressStart, progressEnd)}\nglobalThis.homeRunRbi = homeRunRbi; globalThis.rbiForCell = rbiForCell;`,
+  `${html.slice(outStart, outEnd)}\n${html.slice(progressStart, progressEnd)}\nglobalThis.homeRunRbi = homeRunRbi; globalThis.rbiForCell = rbiForCell; globalThis.lockHomeRunRbi = lockHomeRunRbi;`,
   context
 );
 
@@ -89,6 +98,32 @@ test('does not count recorded runners who already scored or were out', () => {
     '3_0': { t: 'HR' }
   };
   assert.equal(context.homeRunRbi(cells, 3, 0), 2);
+});
+
+test('keeps a home run RBI count stable after its runners score', () => {
+  const cells = {
+    '0_0': { t: 'BB' },
+    '1_0': { t: '2B' },
+    '2_0': { t: 'HR', s: 1 }
+  };
+  context.cells = cells;
+  context.scd = () => ({ c: cells });
+  context.sf = () => '';
+  context.ce = { r: 2, i: 0 };
+  context.cell = cells['2_0'];
+  vm.runInContext('lockHomeRunRbi(cell)', context);
+
+  assert.equal(context.rbiForCell(cells, 2, 0), 3);
+  cells['0_0'].m = '→H';
+  assert.equal(context.rbiForCell(cells, 2, 0), 3);
+  cells['1_0'].m = '→H';
+  assert.equal(context.homeRunRbi(cells, 2, 0), 1);
+  assert.equal(context.rbiForCell(cells, 2, 0), 3);
+
+  cells['2_0'].b = 2;
+  assert.equal(context.rbiForCell(cells, 2, 0), 2);
+  delete cells['2_0'].b;
+  assert.equal(context.rbiForCell(cells, 2, 0), 3);
 });
 
 test('carries the batting order into the next inning and honors a manual correction', () => {
