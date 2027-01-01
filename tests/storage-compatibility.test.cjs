@@ -114,8 +114,9 @@ test('keeps a home run RBI count stable after its runners score', () => {
   vm.runInContext('lockHomeRunRbi(cell)', context);
 
   assert.equal(context.rbiForCell(cells, 2, 0), 3);
-  cells['0_0'].s = 1;
-  cells['1_0'].s = 1;
+  cells['0_0'].m = '→H';
+  assert.equal(context.rbiForCell(cells, 2, 0), 3);
+  cells['1_0'].m = '→H';
   assert.equal(context.homeRunRbi(cells, 2, 0), 1);
   assert.equal(context.rbiForCell(cells, 2, 0), 3);
 
