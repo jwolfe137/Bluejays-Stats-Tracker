@@ -33,7 +33,8 @@ test('home page summarizes the tracker, instructions, and local data storage', (
   assert.match(home, /saved in this browser on this device/);
   assert.match(home, /Download backups regularly/);
   assert.doesNotMatch(home, /Early version/);
-  assert.match(html, /<span id="version">v1\.10<\/span>/);
+  assert.match(html, /<span id="version">v1\.11<\/span>/);
+  assert.match(html, /textContent=`v1\.11\$\{tab==='home'/);
   assert.match(home, /Toronto Blue Jays \(TOR\)/);
   assert.match(home, /New York Mets \(NYM\)/);
 });
@@ -66,6 +67,11 @@ test('team selection persists the choice before entering the tracker', () => {
   assert.equal(context.location.reloaded, true);
   assert.match(html, /body\.entry-neutral/);
   assert.match(html, /body\.team-nym:not\(\.entry-neutral\)/);
+});
+
+test('header has an accessible home button that returns to the team picker', () => {
+  assert.match(html, /<button class="home-button" type="button" aria-label="Home: choose a team"[^>]*onclick="T\('home'\)"/);
+  assert.match(context.vHome(), /Pick your team/);
 });
 
 test('Escape closes the install guide', () => {
