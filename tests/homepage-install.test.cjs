@@ -33,7 +33,8 @@ test('home page summarizes the tracker, instructions, and local data storage', (
   assert.match(home, /saved in this browser on this device/);
   assert.match(home, /Download backups regularly/);
   assert.doesNotMatch(home, /Early version/);
-  assert.match(html, /<span id="version">v1\.10<\/span>/);
+  assert.match(html, /<span id="version">v1\.11<\/span>/);
+  assert.match(html, /textContent=`v1\.11\$\{tab==='home'/);
   assert.match(home, /Toronto Blue Jays \(TOR\)/);
   assert.match(home, /New York Mets \(NYM\)/);
 });
