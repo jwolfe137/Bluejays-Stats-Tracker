@@ -10,7 +10,10 @@ const parserEnd = html.indexOf("document.getElementById('lgi').src");
 assert.notEqual(parserStart, -1, 'storage parser was found in index.html');
 assert.notEqual(parserEnd, -1, 'storage parser end was found in index.html');
 
-const context = { SCH: Array.from({ length: 162 }, (_, i) => ({ g: i + 1 })) };
+const context = {
+  SCH: Array.from({ length: 162 }, (_, i) => ({ g: i + 1 })),
+  TEAMS: { TOR: { name: 'Toronto' }, NYM: { name: 'New York Mets' } }
+};
 vm.createContext(context);
 vm.runInContext(`${html.slice(parserStart, parserEnd)}\nglobalThis.parseBackup = parseBackup;`, context);
 
@@ -33,9 +36,15 @@ function legacyBackup() {
 
 test('restores an unversioned older backup without dropping extra fields', () => {
   const restored = context.parseBackup(JSON.stringify(legacyBackup()));
+  assert.equal(restored.team, 'TOR');
   assert.equal(restored.bat[0].legacyStat, 'keep me');
   assert.equal(restored.sc[1].c['0_0'].legacyCellField, 'keep me');
   assert.equal(restored.legacyTopLevel.note, 'keep me');
+});
+
+test('preserves a backup team tag and rejects unknown teams', () => {
+  assert.equal(context.parseBackup(JSON.stringify({ ...legacyBackup(), team: 'NYM' })).team, 'NYM');
+  assert.throws(() => context.parseBackup(JSON.stringify({ ...legacyBackup(), team: 'XYZ' })));
 });
 
 test('restores a newly versioned backup and refuses unsupported future versions', () => {

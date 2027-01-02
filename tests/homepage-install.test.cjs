@@ -13,6 +13,12 @@ assert.notEqual(functionsEnd, -1, 'home-page functions end was found');
 let renderCount = 0;
 const context = {
   LOGO: 'logo-data',
+  TEAMS: { TOR: { name: 'Toronto Blue Jays' }, NYM: { name: 'New York Mets' } },
+  activeTeam: 'TOR',
+  MSG: '',
+  esc: value => String(value),
+  localStorage: { setItem(key, value) { this[key] = value; } },
+  location: { reload() { this.reloaded = true; } },
   installHelpOpen: false,
   render: () => renderCount++,
   $: () => ({ focus() {} })
@@ -27,7 +33,9 @@ test('home page summarizes the tracker, instructions, and local data storage', (
   assert.match(home, /saved in this browser on this device/);
   assert.match(home, /Download backups regularly/);
   assert.doesNotMatch(home, /Early version/);
-  assert.match(html, /<span>v1\.09<\/span>/);
+  assert.match(html, /<span id="version">v1\.10<\/span>/);
+  assert.match(home, /Toronto Blue Jays \(TOR\)/);
+  assert.match(home, /New York Mets \(NYM\)/);
 });
 
 test('install button opens and closes an accessible Android and Apple guide', () => {
@@ -48,6 +56,16 @@ test('install button opens and closes an accessible Android and Apple guide', ()
   assert.equal(context.installHelpOpen, false);
   assert.equal(context.installHelpModal(), '');
   assert.equal(renderCount, 2);
+});
+
+test('team selection persists the choice before entering the tracker', () => {
+  context.$ = () => ({ value: 'NYM' });
+  context.enterTracker();
+  assert.equal(context.localStorage.j27_team, 'NYM');
+  assert.equal(context.localStorage.j27_enter, '1');
+  assert.equal(context.location.reloaded, true);
+  assert.match(html, /body\.entry-neutral/);
+  assert.match(html, /body\.team-nym:not\(\.entry-neutral\)/);
 });
 
 test('Escape closes the install guide', () => {
