@@ -47,6 +47,51 @@ test('preserves a backup team tag and rejects unknown teams', () => {
   assert.throws(() => context.parseBackup(JSON.stringify({ ...legacyBackup(), team: 'XYZ' })));
 });
 
+test('migrates existing Mets data by date around the missing July 1 game only once', () => {
+  const state = {
+    ...legacyBackup(),
+    team: 'NYM',
+    res: { 87: [1, 0], 88: [2, 1], 89: [3, 2], 161: [4, 3] },
+    bat: [{ ...legacyBackup().bat[0], g: 88 }],
+    pit: [{ g: 161, n: 'Pitcher' }],
+    star: { 87: 1, 88: 1, otest: 1 },
+    sc: { 88: { lu: [], c: { '0_0': { t: 'HR' } } }, otest: { lu: [], c: {} } },
+    lk: '88'
+  };
+  const migrated = context.parseBackup(JSON.stringify(state));
+  assert.equal(migrated.nymScheduleVersion, 2);
+  assert.equal(migrated.res[87][0], 1);
+  assert.equal(migrated.res[89][0], 2);
+  assert.equal(migrated.res[90][0], 3);
+  assert.equal(migrated.res[162][0], 4);
+  assert.equal(migrated.bat[0].g, 89);
+  assert.equal(migrated.pit[0].g, 162);
+  assert.equal(migrated.star[87], 1);
+  assert.equal(migrated.star[89], 1);
+  assert.equal(migrated.star.otest, 1);
+  assert.equal(migrated.sc[89].c['0_0'].t, 'HR');
+  assert.ok(migrated.sc.otest);
+  assert.equal(migrated.lk, '89');
+
+  const reloaded = context.parseBackup(JSON.stringify(migrated));
+  assert.equal(reloaded.res[89][0], 2);
+  assert.equal(reloaded.res[162][0], 4);
+  assert.equal(reloaded.bat[0].g, 89);
+  assert.equal(reloaded.lk, '89');
+  const newSchedule = context.parseBackup(JSON.stringify({ ...state, nymScheduleVersion: 2, res: { 88: [5, 0] } }));
+  assert.equal(newSchedule.res[88][0], 5);
+  assert.equal(newSchedule.bat[0].g, 88);
+  assert.throws(() => context.parseBackup(JSON.stringify({ ...state, res: { 162: [1, 0] } })));
+  assert.throws(() => context.parseBackup(JSON.stringify({ ...state, nymScheduleVersion: 3 })));
+});
+
+test('does not renumber Toronto data when the Mets schedule changes', () => {
+  const restored = context.parseBackup(JSON.stringify({ ...legacyBackup(), res: { 88: [5, 1] }, lk: '88' }));
+  assert.equal(restored.res[88][0], 5);
+  assert.equal(restored.lk, '88');
+  assert.equal(restored.nymScheduleVersion, undefined);
+});
+
 test('restores a newly versioned backup and refuses unsupported future versions', () => {
   const current = context.parseBackup(JSON.stringify({ ...legacyBackup(), formatVersion: 1 }));
   assert.equal(current.res[1][0], 3);
