@@ -49,12 +49,22 @@ test('keeps the existing Toronto schedule and loads the supplied Mets calendar',
   );
   assert.deepEqual(
     [mets[160].m, mets[160].d, mets[160].a, mets[160].o],
-    [9, 26, false, 'CIN']
+    [9, 26, false, 'CHC']
   );
   assert.deepEqual(
     Array.from(mets).filter(game => game.m === 9 && game.d >= 13 && game.d <= 16)
       .map(game => [game.d, game.o, game.a]),
     [[13, 'WSH', true], [14, 'WSH', true], [15, 'WSH', true], [16, 'WSH', true]]
+  );
+  assert.deepEqual(
+    Array.from(mets).filter(game => game.m === 9 && game.d >= 10 && game.d <= 12)
+      .map(game => [game.d, game.o, game.a]),
+    [[10, 'CLE', false], [11, 'CLE', false], [12, 'CLE', false]]
+  );
+  assert.deepEqual(
+    Array.from(mets).filter(game => game.m === 9 && game.d >= 24)
+      .map(game => [game.d, game.o, game.a]),
+    [[24, 'CHC', false], [25, 'CHC', false], [26, 'CHC', false]]
   );
 });
 
