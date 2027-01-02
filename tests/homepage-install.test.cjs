@@ -68,6 +68,11 @@ test('team selection persists the choice before entering the tracker', () => {
   assert.match(html, /body\.team-nym:not\(\.entry-neutral\)/);
 });
 
+test('header has an accessible home button that returns to the team picker', () => {
+  assert.match(html, /<button class="home-button" type="button" aria-label="Home: choose a team"[^>]*onclick="T\('home'\)"/);
+  assert.match(context.vHome(), /Pick your team/);
+});
+
 test('Escape closes the install guide', () => {
   assert.match(html, /if\(e\.key==='Escape'&&installHelpOpen\)closeInstallHelp\(\)/);
 });
